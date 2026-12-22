@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Let the Swarm Cook | AlphaAgent research</title>
-  <meta name="description" content="Inside AlphaAgent, a system for evolving collaboration among frozen language models. Architecture, paired experiments, and what the agents actually did.">
+  <meta name="description" content="Two teams inherit the same code. Only one inherits the lessons of the last team. How much is the difference worth? Inside the experiments behind AlphaAgent.">
   <meta name="theme-color" content="#f6f6f2">
   <link rel="canonical" href="https://megacookingswarm.com/blog/alphaagent/">
   <meta property="og:type" content="article">
@@ -15,8 +15,8 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="/media/mark.svg" type="image/svg+xml">
   <link rel="preload" href="/media/inter.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="article.css?v=2">
-  <script defer src="article.js?v=2"></script>
+  <link rel="stylesheet" href="article.css?v=3">
+  <script defer src="article.js?v=3"></script>
 </head>
 <body id="top">
   <header class="mast wide">
@@ -49,89 +49,78 @@
         </div>
       </header>
       <nav class="toc wide" aria-label="Article sections">
-        <a href="#ideas">01 &nbsp; Main ideas</a><a href="#motivation">02 &nbsp; Motivation</a><a href="#design">03 &nbsp; System</a><a href="#results">04 &nbsp; Results</a><a href="#behavior">05 &nbsp; Behaviors</a><a href="#next">06 &nbsp; Next steps</a>
+        <a href="#ideas">01 &nbsp; The question</a>
+        <a href="#motivation">02 &nbsp; The fifth agent</a>
+        <a href="#design">03 &nbsp; The experiment</a>
+        <a href="#results">04 &nbsp; The results</a>
+        <a href="#behavior">05 &nbsp; The handoff</a>
+        <a href="#next">06 &nbsp; What survives</a>
       </nav>
       <section class="copy lead" id="ideas">
-        <div class="section-label">01 &nbsp; / &nbsp; Main ideas</div>
-        <h2>What can a team learn that survives every member leaving?</h2>
-        <p><strong>AlphaAgent evolves the way a group of language models solves a problem.</strong> We freeze the model, replace all the workers between generations and let the team revise the instructions, tools and conventions that its successors inherit.</p>
-        <p>Think about a lab that has spent a year building a compiler. Tomorrow everyone leaves. The incoming team gets the source code. Would you also give them the lab’s debugging tools, its record of failed optimizations and the procedure it uses to decide when a change is safe to merge? How much faster would that second team make progress?</p>
-        <p>We can run both versions of that handoff with AI agents. Four ideas guide the experiment.</p>
-        <ol class="principles">
-          <li><strong>Make organization a search problem.</strong> Start with identical workers, a small set of operations and one team objective. Let agents decide when to specialize, when to duplicate an experiment and who, if anyone, should integrate the results.</li>
-          <li><strong>Separate the program from the playbook.</strong> A better Markdown parser is progress on a task. A reliable method for combining two parsers without losing features is a candidate for organizational memory. We can give fresh teams one, the other or both.</li>
-          <li><strong>Let agents change their own working environment.</strong> A useful discovery can become a shared instruction, an executable check or a small program that intervenes at the right moment. Later teams can revise or discard it.</li>
-          <li><strong>Judge the team by the artifact it delivers.</strong> One worker can help everyone by finding a counterexample. That worker might never submit competitive code. We score the final deliverable and use the trace to investigate how it got there.</li>
-        </ol>
-        <p>There are two axes of scale here. More workers buy parallel exploration <em>within</em> a generation. More generations buy experience <em>across</em> teams. Our immediate goal is to find out whether the second makes the first more useful on a single hard task. Transfer to unfamiliar tasks is a stronger claim that we still have to test.</p>
-        <p>Longer term, we’d like a team to expose the same interface as a single agent. A group could accept a subproblem, return a tested result and participate in a larger group. That would let us study whether teams of teams learn different ways to route work as communication gets expensive. For now, this is a design goal.</p>
+        <p>Imagine that at the end of every working day, everyone in a research lab leaves for good.</p>
+        <p>The next morning a new group arrives. They have the same training, the same equipment and exactly as much time as yesterday’s group. They can read the lab notebooks, inspect the code and run the experiments.</p>
+        <p>After a hundred days, how good is this lab?</p>
+        <p>A lot depends on the last hour of each day. Someone has to decide which results are trustworthy, which dead ends are worth recording, which tools will save the next group time and which parts of the way the lab works should change.</p>
+        <p>Now make two copies of the lab at the end of day fifty. Give both incoming teams identical code, data and experimental results. Give one team the lab’s hard-won procedures for dividing the work, checking discoveries and deciding when to combine competing ideas. Let the other team work those things out for itself.</p>
+        <p class="question">How much is the difference worth?</p>
+        <p>That’s the question behind <strong>AlphaAgent</strong>. We give several copies of a language model a shared objective and replace the workers between generations. The model weights stay frozen. The agents can improve the solution and revise the methods their successors inherit.</p>
+        <p>It’s easy to confuse the two. A team can set a new record every morning simply because it starts from yesterday’s best program. We want to know whether the team is getting better at <em>making progress</em>. To find out, we need to be able to rewind a project, change what the workers know about collaboration and watch what they do differently.</p>
       </section>
-      <section class="copy" id="motivation">
-        <div class="section-label">02 &nbsp; / &nbsp; Motivation</div>
-        <h2>Why adding agents can stall</h2>
-        <p>Suppose four workers independently improve a document converter. One fixes the command line. Two edit the same Markdown reader in incompatible ways. The fourth writes a test that breaks all three versions. Even a perfect ranking of the four submissions can only choose among programs that somebody actually assembled.</p>
-        <p>That example captures three bottlenecks we keep running into.</p>
-        <h3>Who designs the workflow?</h3>
-        <p><a href="https://arxiv.org/abs/2308.00352">MetaGPT</a> encodes standard operating procedures in prompts. <a href="https://arxiv.org/abs/2308.08155">AutoGen</a> lets developers program interaction patterns in natural language and code. Both are useful when we know the process we want. For open-ended search, deciding the process is itself difficult. A rule that encourages early convergence can save compute on a routine fix and kill a promising alternative on a hard one.</p>
-        <p>Our motivation comes from Rich Sutton’s <em>The Bitter Lesson</em>. We want extra computation to search over ways of working together. We still supply a starting methodology, including advice to check work empirically and consider complementary approaches. The team is allowed to edit that advice. We track which ideas we supplied and which the agents introduced.</p>
-        <h3>What turns parallel work into one result?</h3>
-        <p>More communication gives agents more material to inspect. It also consumes the time and context they need to test and integrate it. In <a href="https://arxiv.org/abs/2612.31265">Decentralized Agent Swarms</a>, Shi and colleagues found concurrent peer verification on fewer than 9% of tasks in their study. Their workspace interventions sometimes mattered substantially more than richer messaging.</p>
-        <p>Our own question is very concrete. If a worker writes a better reader, can a teammate locate that exact version, combine it with a separate writer, run both through the same evaluator and publish the result before the deadline?</p>
-        <h3>What deserves credit for improvement?</h3>
-        <p>A succession of fresh workers can keep improving a strong program. <a href="https://github.com/paradigmxyz/nanoclimb">NanoClimb</a> makes this a particularly useful baseline. <a href="https://arxiv.org/abs/2612.26966">Agensh 1.5</a> studies how far self-organizing teams can go as inference spending grows. A rising score over generations could reflect more search, better inherited code or better coordination.</p>
-        <p>Several systems already learn from collective experience. <a href="https://arxiv.org/abs/2605.29790">Meta-Team</a> uses post-task exchanges to reconstruct distributed evidence. <a href="https://arxiv.org/abs/2610.39813">EvoTeam</a> evolves team structure, interaction rules and individual skills. <a href="https://arxiv.org/abs/2604.01658">CORAL</a> combines asynchronous exploration with persistent shared memory. The question we want to isolate is <strong>how much a learned way of working adds when two teams inherit the same solution history.</strong></p>
+      <section class="chapter" id="motivation">
+        <div class="copy">
+          <div class="section-label">02 &nbsp; / &nbsp; The fifth agent</div>
+          <h2>What would you do with one more worker?</h2>
+          <p>Suppose we’re reconstructing Pandoc, a program that converts documents between formats. The agents can read its documentation and query a reference executable. They have to write their own implementation.</p>
+        <p>One agent is working on Markdown. Another is trying to reproduce the command-line interface. A third is implementing HTML output. A fourth has found a bug in how the program represents a line break.</p>
+        <p>We have enough compute for one more agent. What should it do?</p>
+          <p>It could try a fresh implementation. It could find an input that exposes a difference between two existing ones. It could work out whether the new Markdown reader is compatible with the HTML writer. It could spend the entire session building a test harness and never produce a candidate program of its own.</p>
+          <p>On the first morning, five independent attempts might be an excellent use of compute. On the fiftieth, the most valuable thing anyone can do might be to discover that two changes sitting in separate branches work beautifully together.</p>
+          <p>This is a hard limit on best-of-five sampling. Even an oracle selector can only choose among programs somebody actually built. If no worker brings the two changes together, the combined program is missing from the candidate set.</p>
+        <p>In a structured software team, we can anticipate the problem and appoint an integrator. Systems such as <a href="https://arxiv.org/abs/2308.00352">MetaGPT</a> make it possible to encode an established workflow. Frameworks such as <a href="https://arxiv.org/abs/2308.08155">AutoGen</a> give developers considerable freedom to program how agents interact.</p>
+        <p>That moves the hard question to the designer. How early should integration start? Who should give up independent search to do it? Should a promising result be broadcast immediately, even when everyone might abandon a different approach to copy it?</p>
+          <p>Nor can we assume that more conversation will solve the problem. In a <a href="https://arxiv.org/abs/2612.31265">study of decentralized coding swarms</a>, Shi and colleagues observed concurrent peer verification on fewer than 9% of tasks. In some experiments, workspace design mattered much more than the richness of the communication channel.</p>
+          <p>Our bet, inspired by Rich Sutton’s <em>The Bitter Lesson</em>, is that we should spend some of our compute searching over ways to organize the work. We can start with a little advice, let the agents revise it and test whether the revision earns back the time it cost to discover.</p>
+        </div>
       </section>
-      <section class="copy" id="design">
-        <div class="section-label">03 &nbsp; / &nbsp; System</div>
-        <h2>Two loops, one objective</h2>
-        <p>Write <var>θ</var> for the frozen model, <var>H</var> for task history, <var>π</var> for the team policy and <var>B</var> for the execution budget. A deployment samples a trajectory of actions and produces a candidate set. A selector picks one artifact. The evaluator scores that artifact.</p>
+      <section class="chapter" id="design">
+        <div class="copy">
+          <div class="section-label">03 &nbsp; / &nbsp; The experiment</div>
+          <h2>Two things survive a reset</h2>
+          <p>We call the programs, notes and measurements that survive a reset the <strong>task history</strong>. We call the instructions, tools and conventions that guide the next team its <strong>policy</strong>. A better Markdown parser belongs in the history. A routine for checking every new parser against a teammate’s writer could become part of the policy.</p>
+        </div>
+        <figure class="fork inset">
+          <figcaption>One project, two futures</figcaption>
+          <div class="origin">Same program and public history <var>H</var></div>
+          <svg viewBox="0 0 500 55" preserveAspectRatio="none" aria-hidden="true"><path d="M250 0V12Q250 25 236 25H139Q125 25 125 39V53M250 12Q250 25 264 25H361Q375 25 375 39V53"/></svg>
+          <div class="branches">
+            <div><b>Parent policy <var>π</var></b><span>Keep the playbook</span><div class="agents" aria-label="Four fresh workers"><i></i><i></i><i></i><i></i></div></div>
+            <div><b>Revision <var>π′</var></b><span>Test the new rule</span><div class="agents" aria-label="Four fresh workers"><i></i><i></i><i></i><i></i></div></div>
+          </div>
+          <div class="equation" aria-label="Policy gain is the mean paired difference in scores, with the same history and execution allowance">Δ = mean<sub>s</sub> [ J(π′, H, B, s) − J(π, H, B, s) ]</div>
+          <p>We compare the scores <var>J</var> of two selected artifacts under the same execution limit <var>B</var>, then average the differences across paired seeds <var>s</var>. The cost of finding the revision is tracked separately.</p>
+        </figure>
+        <div class="copy">
+          <p>Inside a deployment, agents work asynchronously in private Git worktrees. In the Pandoc V9 study, four copies of DeepSeek V4.1 Flash each had up to 96 decisions. The team shared a 90-minute rollout limit and a budget of 12 million input and output tokens, including selection.</p>
+          <p>There were four operations. A worker could <code>execute</code> a command or fetch a snapshot, <code>read</code> records, <code>write</code> a note or save a version, and <code>evaluate</code> a program against public development cases. Fetching leaves local files untouched. An agent can inspect a diff, copy a single file or ignore the change. The team gets one score for one selected program. Nobody earns points for sending messages or merging code.</p>
+          <p>Between deployments, a reflection process inspects public evidence and proposes a policy change. That change might be guidance for one worker, a convention for the group or a piece of executable software.</p>
+          <p>For example, on Ctags, a source code indexing task, the initial policy had no event handlers. Our V8 editor wrote two Python programs. One watched the budget and reminded workers to checkpoint. The other tracked the best score a worker had seen and warned about regressions.</p>
+          <p>Across two runs, the handlers generated 53 notices. We found 51 in later worker observations. But three of the first four new-best notices in the main run followed a worker <em>reading somebody else’s result</em>. A worker could be told to preserve an implementation it had never built.</p>
+          <p>The rule had confused seeing a score with owning the work. The monitor needs to know who owns the code and which version was tested. We supplied the event interface. The agents wrote the rule, and a future team could fix it.</p>
+          <details class="reading-note">
+            <summary>How this relates to other work on agent learning</summary>
+            <p><a href="https://arxiv.org/abs/2605.29790">Meta-Team</a> reconstructs experience through post-task exchanges. <a href="https://arxiv.org/abs/2610.39813">EvoTeam</a> jointly evolves team structure, interaction rules and skills. <a href="https://arxiv.org/abs/2604.01658">CORAL</a> combines asynchronous search with persistent memory. Our emphasis is on isolating the value of a policy when the underlying work is held fixed.</p>
+            <p>We also need strong baselines for continued search. <a href="https://github.com/paradigmxyz/nanoclimb">NanoClimb</a> supports successive fresh attempts guided by a numeric evaluator. <a href="https://arxiv.org/abs/2612.26966">Agensh 1.5</a> studies the cost and performance of self-organizing teams as inference spending grows.</p>
+          </details>
+        </div>
       </section>
-      <figure class="algorithm inset">
-        <figcaption>One policy experiment <small>Pseudocode</small></figcaption>
-        <pre><span># Inner loop · solve the problem</span>
-deploy(π, H, seed, B):
-    workers = fresh_workers(θ, π, H)
-    pool, trace = run_async(workers, B)
-    chosen = select(pool, public_checks)
-    score = grade(chosen)
-    return Result(score, trace, chosen)
-
-<span># Outer loop · test a change</span>
-π′ = reflect(π, public_evidence)
-for seed in paired_seeds:
-    a = deploy(π′, H, seed, B)
-    b = deploy(π,  H, seed, B)
-    record(a.score - b.score)</pre>
-      </figure>
-      <div class="copy">
-        <h3>Inside one deployment</h3>
-        <p>In our V9 Pandoc runs, four copies of DeepSeek V4.1 Flash work asynchronously in isolated Git worktrees. Each gets up to 96 decisions. The team has 90 minutes and up to 12 million input and output tokens combined, including selection. A slow build can leave one agent on decision 20 while another reaches 60.</p>
-        <p>The workers interact through four operations.</p>
-        <dl class="ops">
-          <dt>execute</dt><dd>Run a command or fetch a visible snapshot into a local Git reference. Fetching leaves the working files untouched.</dd>
-          <dt>read</dt><dd>Search headers or open a particular record. Agents can retrieve past experiments without loading the entire history into context.</dd>
-          <dt>write</dt><dd>Post a note, send a message or publish an immutable code snapshot. A named reference can move to a newer version.</dd>
-          <dt>evaluate</dt><dd>Run the public development check and optionally save the tested version with its result.</dd>
-        </dl>
-        <p>We record the order of actions across the whole team. Each decision sees the records available when it begins. When a worker fetches a snapshot, we can distinguish the import from a later file checkout, a saved candidate and the version that was ultimately graded.</p>
-        <h3>Between deployments</h3>
-        <p>The policy can contain shared instructions, guidance for particular workers, executable skills and event-triggered reminders. That gives the system two places to put a lesson. An individual worker can get better at probing a program. The team can also change who runs those probes, how the results are recorded and when a second worker should repeat them. A reflection step examines public evidence, proposes a revision and predicts a change in behavior. In our evolutionary experiments the system keeps a history of proposals, including failures. A rejected strategy can still contain an idea worth revisiting.</p>
-        <p>We’ve tried two ways of paying for this learning. In the <strong>paired</strong> design above, a challenger and its parent start from the same archive under matched seeds and limits. We spend additional runs to test the edit. In the <strong>online</strong> V9 design, four editors take turns revising a common draft and the next team uses it immediately. That gives us more consecutive attempts at the task for a given budget, with weaker evidence about individual edits.</p>
-        <p>In V9 the public archive advances after every deployment, even if the score falls. The next team starts from the strongest previously submitted build according to the full public grade. It can still retrieve work from a losing attempt. This separates the decision to remember an experiment from the decision to build on it.</p>
-      </div>
-      <figure class="loop inset">
-        <div><b>01</b><h3>Discovery</h3><p>Who introduced a practice, and what instructions had they already seen?</p></div>
-        <div><b>02</b><h3>Adoption</h3><p>Did the practice change a later worker’s actions or the program it submitted?</p></div>
-        <div><b>03</b><h3>Benefit</h3><p>Does removing the practice hurt the team under comparable conditions?</p></div>
-      </figure>
-      <section class="copy" id="results">
-        <div class="section-label">04 &nbsp; / &nbsp; Results</div>
-        <h2>Where evolution helped, and where it didn’t</h2>
-        <p>Our cleanest positive coding result comes from a small paired experiment. Our continuous Pandoc comparison tells a more cautionary story. Here’s what each design can establish.</p>
-        <h3>Hexyl · Three paired wins</h3>
-        <p>On ProgramBench, workers reconstruct a program from its documentation and a reference executable. For Hexyl, a command-line hex viewer, the V8 editor proposed a runnable baseline, a shared record of probes, smaller implementation checkpoints and a designated integration role. The parent had general research guidance.</p>
-      </section>
-      <figure class="inset result">
+      <section class="chapter" id="results">
+        <div class="copy">
+          <div class="section-label">04 &nbsp; / &nbsp; The results</div>
+          <h2>Three wins and an awkward question</h2>
+          <p>Our most encouraging paired result came from Hexyl, a command-line hex viewer. The parent policy gave broad research advice. The V8 editor proposed four responsibilities. Get a minimal program running, probe the reference, implement changes, and check and integrate the work. It also called for smaller checkpoints and a shared record of what had been tested.</p>
+          <p>We tested the revision against its parent on three matched seeds. On each seed, two fresh teams started from the same task archive with the same execution allowance.</p>
+        </div>
+        <figure class="inset result">
         <figcaption>Hexyl <span>Full public cases passed</span></figcaption>
         <table>
           <thead><tr><th>Pair</th><th>Parent</th><th>Revised</th><th>Gain</th></tr></thead>
@@ -144,14 +133,17 @@ for seed in paired_seeds:
         </table>
         <p>Gains are percentage points computed before rounding. Total execution tokens including selection were 35.61M for the parent and 35.63M for the revision. Policy search is extra.</p>
       </figure>
-      <div class="copy">
-        <p>Workers using the revision saved 20 successful checks across the three runs, up from 13. The first check on both sides of every pair reused a cached result. Counting only checks without a cache marker gives eight versus three. That distinction matters if the goal is to encourage new experiments.</p>
-        <p>In the third pair, <strong>neither team directly imported a peer snapshot</strong>. The revised team still won by 13.54 points. The policy changed several things at once. Better individual habits could account for part of its advantage. These three pairs were used to decide promotion, so we still need fresh confirmation runs.</p>
-        <p>One way to test the mechanism is to cross two choices. Give teams either the parent or revised policy, and allow either live peer access or independent work until selection. The quantity of interest is the revision’s gain with live access minus its gain with independent workers. If both improve equally, the policy may be teaching a useful individual skill. If the gain depends on live access, we have a reason to look for a specific handoff.</p>
-        <h3>Pandoc · A fixed policy led</h3>
-        <p>Pandoc converts documents between formats. We ran three separate histories with the same four-tool interface. One revised its policy after each session. One kept the starting policy fixed. The third used a local adaptation of Agensh-style guidance and reminders. All three could collaborate and keep improving their code.</p>
-      </div>
-      <figure class="inset result">
+        <div class="copy">
+          <p>The revised policy won all three pairs. The teams using it saved 20 successful checks, up from 13. The first saved check on both sides of every pair reused a cached result. Restricting the count to checks without a cache marker gives eight versus three. Direct peer imports rose from four to nine.</p>
+          <p>Then we looked at pair three. <strong>Neither team imported a single current peer snapshot.</strong> The revised team still won by 13.54 percentage points.</p>
+          <p>What exactly had we taught them?</p>
+        <p>Perhaps the role descriptions helped four individuals search different parts of the problem. Perhaps an earlier runnable baseline made it easier for each worker to test its own code. Perhaps they coordinated through text. A policy written for a team can make its members stronger individually, and that alone can improve the best program in the pool.</p>
+          <p>We used these three pairs to decide whether to promote the policy. A fresh test could run both policies with and without live peer access. If the revision helps just as much when workers operate independently, we should probably teach it to our solo agents too.</p>
+          <h3>The hardest baseline is yesterday’s code</h3>
+          <p>Testing every proposed edit costs deployments that could otherwise go toward solving the problem. On Pandoc we tried a cheaper way to learn. After each session, four editors took turns revising a common draft. The next team used it immediately.</p>
+          <p>We ran this online process alongside a team whose starting policy stayed fixed and a third team that used a local adaptation of Agensh-style guidance. All three teams could collaborate. Each inherited its own public archive and began the next session from its strongest previously submitted build.</p>
+        </div>
+        <figure class="inset result">
         <figcaption>Pandoc <span>Public cases passed out of 2,613</span></figcaption>
         <table>
           <thead><tr><th>Policy</th><th>Run 1</th><th>Run 2</th><th>Run 3</th></tr></thead>
@@ -163,64 +155,25 @@ for seed in paired_seeds:
         </table>
         <p>Last completed submissions within 36M execution tokens. Actual totals were 31.69M, 32.32M and 34.51M respectively. One trajectory per policy. Editor calls are counted separately.</p>
       </figure>
-      <div class="copy">
-        <p>The fixed team led the online team by 30 cases after three runs. It had already led by 32 <em>before the first policy revision</em>, when the two teams had identical instructions and starting files. The next two runs added 57 cases for the fixed team and 59 for the online team. Their code histories had already diverged. Declaring a winner for policy learning from the final gap would be a mistake.</p>
-        <h3>MLS-Bench · Keep the archive, reset the strategy</h3>
-        <p>On a clustering task we forked the same archive at generations 16 and 32. Each fork gave one fresh team the strategy last promoted at generation 10 and another team blank strategy text. Both could share code. Both had the same turn and token limits.</p>
-        <p>At generation 16, even the weakest retained-strategy nominee beat the strongest reset nominee on the final evaluation. At generation 32, only one retained nominee beat every reset nominee. The selector, which saw anonymized code previews, chose it. Picking by the public score with random tie breaking would have reversed the second result in expectation.</p>
-        <p>These were single draws. The retained teams also used 32% and 40% more tokens respectively. A matched cap still leaves room for a substantial difference in realized cost.</p>
-      </div>
-      <section class="copy" id="behavior">
-        <div class="section-label">05 &nbsp; / &nbsp; Agent behavior</div>
-        <h2>What the agents actually did</h2>
-        <p>The most informative moments were often small enough to replay. A single sentence changed which files 32 workers opened. A losing policy kept reappearing. A useful change arrived one action after a team had saved its winning program.</p>
-        <h3>A worker proposed a scheduling rule</h3>
-        <p>In a synthetic documentation audit, 32 agents had six decisions each to find incorrect Python parameter names across roughly 256 modules. We gave them no allocation rule. One worker, A6, posted the following.</p>
-        <blockquote>“a6 auditing modules 48-55 (both sides). Suggested disjoint split: worker k takes modules 8k..8k+7, and a31 also takes 256.”</blockquote>
-        <p>Every worker could compute its assignment from its own ID. Nobody needed to maintain a queue, negotiate ownership or wait for a reply.</p>
-        <p>We replayed three histories at the point where an allocation appeared. In one condition we kept the full proposal. In another, the message described the author’s activity without the allocation. A third version paraphrased the proposal. We ran each continuation twice per history.</p>
+        <div class="copy">
+          <p>The fixed team finished 30 cases ahead of the online team. It had already led by 32 <em>before the first revision</em>, when the two teams had identical instructions and starting files.</p>
+          <p>The next two sessions added 57 cases for one team and 59 for the other. Each inherited the consequences of its first run. With only one history per condition, the final gap tells us little about the effect of changing the policy.</p>
+          <p>We can get closer to the original lab experiment by freezing a project at a particular point and forking it. We tried that on a clustering task in MLS-Bench. At generations 16 and 32 we gave one fresh team the strategy last promoted at generation 10 and another team blank strategy text. Both inherited the same archive within each pair.</p>
+          <p>At generation 16, the weakest of the four nominees from the team that kept the strategy beat the strongest nominee from the team that reset it. At generation 32, only one nominee from the first team beat every nominee from the second. The selector chose it. Both comparisons went our way, but each was a single draw. The teams that kept the strategy also consumed 32% and 40% more tokens, respectively, under identical caps.</p>
+          <p>Even a win in a fork leaves a question. What did the workers do with the instructions? To answer that, we went back to the Pandoc traces.</p>
+        </div>
       </section>
-      <figure class="inset result">
-        <figcaption>Documentation audit <span>32 workers per team</span></figcaption>
-        <table>
-          <thead><tr><th>Message</th><th>Modules inspected</th><th>F1 / 100</th></tr></thead>
-          <tbody>
-            <tr><th>Author’s activity</th><td>159.8</td><td>75.89</td></tr>
-            <tr><th>Original rule</th><td>199.3</td><td><strong>85.54</strong></td></tr>
-            <tr><th>Paraphrase</th><td>196.5</td><td>83.94</td></tr>
-          </tbody>
-        </table>
-        <p>Inspection required one worker to open both the guide and the reference by decision five. F1 scores the union of distinct corrections against planted errors. Each history gets equal weight.</p>
-      </figure>
-      <div class="copy">
-        <p>The share of errors found on inspected modules barely moved, from 94.9% to 95.9%. <strong>The teams looked in more places.</strong> In the quoted example, A2 found a bad parameter in module 16 in both continuations with the rule. Neither continuation with only A6’s own range ever opened that module.</p>
-        <p>Only three of ten guides in this screening group produced a qualifying proposal. The replay estimates the effect of hearing a rule once it exists. Getting a team to invent one reliably remains a different problem.</p>
-        <h3>A rejected idea kept coming back</h3>
-        <p>In four later MLS-Bench runs, a strategy editor suggested computing a checksum of the machine’s hostname to divide workers among search directions. All 16 workers tried it. All seven assigned to improve existing work fetched the same archived program on their second decision. None of the seven assigned to start fresh fetched archived code before decision six. Two were assigned robustness work.</p>
-        <p>All four proposals lost. Even an oracle choosing the best of the four nominees in each run would have lost to the corresponding fixed team’s chosen submission. Yet later editors could still read the rejected policy in the history. That gives an idea a route across generations even when it never wins promotion. It also makes the contents of the archive part of the experiment.</p>
-        <h3>The agents wrote part of their own runtime</h3>
-        <p>In V8, we exposed events such as a change in remaining budget or the arrival of an evaluation. The initial policy supplied no handlers. On Ctags, a tool for indexing source code, the evolution loop wrote two small Python programs. One reminded workers to checkpoint as the deadline approached. The other remembered a worker’s best observed score and warned about regressions.</p>
-        <p>Here is the logic of the second handler, abbreviated.</p>
-      </div>
-      <figure class="algorithm inset">
-        <figcaption>eval_guard <small>Pseudocode</small></figcaption>
-        <pre>score = event.score
-if score is missing:
-    return
-if best is missing or score &gt; best:
-    best = score
-    notify("Preserve this snapshot")
-elif score &lt; best:
-    notify("Isolate the regression")</pre>
-      </figure>
-      <div class="copy">
-        <p>Across one screening run and one main run, the two handlers generated 53 notices. We found 51 in subsequent worker observations. Three of the first four best-score notices in the main run followed a <em>read</em> of someone else’s result. A worker could receive a reminder to preserve a snapshot it had never built.</p>
-        <p>We supplied the event interface. The editor supplied the programs. The trace shows that the programs ran and exposes a flaw in their assumptions. Whether the reminders improved the final code needs a comparison with those handlers disabled.</p>
-        <h3>Four agents. Zero messages.</h3>
-        <p>Back to the third online Pandoc run. Its summary reported zero direct messages, zero board posts and zero claims. It also contained two public text notes. The first was called <strong>“plan + roles.”</strong></p>
-        <p>In the preceding run, only one worker imported a current teammate’s code. The first import came 86% of the way through worker time. The editors asked the next team to name four owners early. A0 chose the assignments and volunteered to integrate the work. Follow the event numbers below to see how the plan played out.</p>
-      </div>
-      <figure class="replay inset" aria-labelledby="replay-name">
+      <section class="chapter" id="behavior">
+        <div class="copy">
+          <div class="section-label">05 &nbsp; / &nbsp; The handoff</div>
+          <h2>Four agents. Zero messages.</h2>
+          <p>In the third online Pandoc session the team went from 346 to 391 public cases. The summary reported zero direct messages, zero board posts and zero claims. The editors reviewing the run had good reason to wonder whether anyone had coordinated.</p>
+          <p>There were also two public notes.</p>
+          <p>At event 21, A0 had published a note called “plan + roles.” All three teammates had read it by event 37. The previous generation’s editors had asked the next team to divide the work early. A0 chose the assignments and volunteered to integrate.</p>
+        <p>A1 fixed a subtle Markdown parsing bug. Trailing whitespace before a newline was introducing an extra space into the document representation. At event 137, A1 saved the fix. A0 fetched it at 210 and copied the reader into its own workspace at 212.</p>
+        <p>A3 worked on command-line behavior, including lists of supported extensions, default templates and syntax highlighting. A0 fetched that work at 315, took three data files and adapted the program’s entry point.</p>
+        </div>
+        <figure class="replay inset" aria-labelledby="replay-name">
         <div class="kicker" id="replay-name">Pandoc &nbsp; / &nbsp; Session 03</div>
         <div class="cast" aria-label="Responsibilities proposed by A0">
           <div class="a0"><i></i><b>A0</b>Integration</div>
@@ -236,16 +189,17 @@ elif score &lt; best:
         </div>
         <div class="controls" hidden><button id="prev" aria-label="Previous event">←</button><button id="next">Next event →</button></div>
       </figure>
-      <div class="copy">
-        <p>All four agents pulled in peer work that session, making nine imports in total. The first import happened 36% of the way through. But a download tells us very little on its own. We went looking for the files.</p>
-        <p>A1’s Markdown reader survived intact. So did three data files from A3. A0 adapted the command-line entry point. A search for Git merge commits alone would have missed the handoffs because A0 copied individual files.</p>
-        <p>Then came a beautifully awkward detail. <strong>A0 saved the winning build at event 381. It fetched code for two more output formats at 382.</strong> The Markdown and plain-text writers landed in its workspace at 383, too late for that submission.</p>
-        <p>The submitted program passed 391 public cases, up from 346 the previous session. How many of those 45 extra passes came from the note? We don’t know. The team also had another session to work, and we never ran a controlled comparison with those contributions removed.</p>
-        <h3>What did the imported files contribute?</h3>
-        <p>We could go one step further in a different run, the fixed team’s fourth Pandoc session. A0’s selected build contained a command-line interface from A1, two reader files from A2 and a file of additional writers from A3. Each matched a fetched version byte for byte.</p>
-        <p>We rebuilt all eight combinations of those file groups. Switching a group off restores those paths to their state at the start of the session. Everything else stays as it was in the selected program.</p>
-      </div>
-      <figure class="inset result ablation">
+        <div class="copy">
+          <p>At event 381, A0 saved the program that went on to win selection. The Markdown reader and all three data files matched their peers’ versions byte for byte.</p>
+          <p>At 382, A0 fetched another snapshot. At 383, it copied two more output writers into its workspace.</p>
+          <p>There were 384 events.</p>
+        <p>If we’d counted every import, we would have credited the last two writers with contributing to a submission that already existed. If we’d counted Git merge commits, we would have missed the earlier handoffs. If we’d counted messages, we might have concluded that nobody had spoken.</p>
+          <p>The editors also saw a zero for positive integration gains. That measure required somebody to evaluate a combined version against its inputs. Nobody had done so. If the next generation takes that zero at face value, it risks learning to abandon a useful practice simply because its predecessors never measured the payoff.</p>
+          <h3>Take the winning program apart</h3>
+          <p>In a different run, the fixed team’s fourth session, we had an opportunity to make that missing comparison. The submitting worker had integrated a command-line interface from A1, two reader files from A2 and an additional writer file from A3. Each file matched a version the worker had fetched.</p>
+          <p>We rebuilt all eight combinations of those changes. Try removing each group below. That restores its files to their state at the start of the session while leaving everything else in the submitted program alone.</p>
+        </div>
+        <figure class="inset result ablation">
         <figcaption>Rebuild the submission <span>Pandoc · Fixed policy · Run 4</span></figcaption>
         <fieldset>
           <legend>Choose which peer changes to keep</legend>
@@ -256,13 +210,14 @@ elif score &lt; best:
         <output aria-live="polite"><strong>464</strong> / 2,613 cases <span>+39 vs all three off</span></output>
         <p>Each setting shows a recorded public evaluation. With all three off, the other changes in the submission still pass 425 cases. Replaying the untouched starting program gave 420.</p>
       </figure>
-      <div class="copy">
-        <p>Restoring the old command line and keeping the other two groups dropped the score from 464 to 443. Restoring only the readers dropped it to 445. Restoring only the extra writers left it at 464.</p>
-        <p>That last file survived the handoff intact, yet we couldn’t detect an improvement in the total with it present. A tie can hide changes in <em>which</em> cases pass. One-case differences also deserve caution. The same complete program scored 463 in its independent grading run. This experiment measures the contribution of file versions in a particular build. It can’t tell us what the team would have written without those peers.</p>
-        <h3>Which build would you ship?</h3>
-        <p>While they work, agents can run a quick check on 256 cases. The final selection uses 2,613 public cases. Let’s go back to the four finalists from the third online session. Try choosing one using only the quick check.</p>
-      </div>
-      <figure class="pick inset" aria-labelledby="pick-name">
+        <div class="copy">
+          <p>With the command-line and reader changes together, the program passed 39 additional cases. The extra writer file survived the handoff intact, yet taking it out of the combined build left the total unchanged.</p>
+          <p>That tie can conceal changes in <em>which</em> cases passed. One-case differences also deserve caution. The complete program scored 463 in a separate grading run.</p>
+          <p>Now we can say which files were used and what happened when we took them out. We still don’t know what the submitting worker would have written if its teammates had never been there. And we’re one more step away from knowing whether the <em>instruction</em> to divide the work improved the outcome.</p>
+          <details class="reading-note">
+            <summary>Try selecting a winner using the agents’ quick checks</summary>
+            <p>These are the four finalists from the third online session. The quick check uses 256 public cases. Pick one program to see how they ranked on all 2,613.</p>
+            <figure class="pick inset" aria-labelledby="pick-name">
         <div class="kicker" id="pick-name">Pick a build &nbsp; / &nbsp; Quick check</div>
         <div class="options">
           <button class="a0" data-full="392"><i></i>A0<strong>36</strong></button>
@@ -274,14 +229,12 @@ elif score &lt; best:
         <button id="reset" hidden>Try again ↺</button>
         <noscript>Full scores in order were 392, 373, 385 and 380.</noscript>
       </figure>
-      <div class="copy">
-        <p>A2 led the quick check. A0 won the full comparison by seven cases. Even among the three programs tied at 36, the full scores spanned 19 cases. The winning build scored 392 during selection and 391 in a separate grading run. We keep those measurements separate.</p>
-        <p>We checked 11 Pandoc sessions and found <strong>four where at least one pair changed order</strong>. In two sessions, keeping only the quick leaders, including ties, would have eliminated every best-scoring worker build. In both, the actual selection kept a better build.</p>
-        <p>This matters for learning, too. If the next team only sees the quick scores, it might try to imitate the wrong agent.</p>
-        <h3>Does everyone need to borrow code?</h3>
-        <p>In a separate experiment, nine teams worked from the same starting archive on Ctags, a tool that helps programmers jump to definitions in source code. In three runs, every agent imported a teammate’s code. All three finished ahead of every run where only three agents imported.</p>
-      </div>
-      <figure class="dots inset" aria-labelledby="dots-title">
+            <p>A2 led the quick check. A0 won full selection by seven cases. Its independent regrade on the same panel gave 391. In four of 11 archived sessions, at least one pair reversed order between panels. In two, keeping only the quick leaders would have eliminated every best-scoring worker build.</p>
+          </details>
+          <details class="reading-note">
+            <summary>Does it help if every agent imports code?</summary>
+            <p>In nine Ctags trials with a common parent archive, teams where everyone imported scored 123–131. Teams with three importers scored 109–118.</p>
+            <figure class="dots inset" aria-labelledby="dots-title">
         <h3 id="dots-title">How many agents imported code?</h3>
         <p>Each dot is one team. Higher scores are better.</p>
         <div class="series"><b>3 of 4</b><div class="axis" aria-label="Scores 109, 110, 112, 112, 116, 118">
@@ -291,31 +244,54 @@ elif score &lt; best:
         <div class="scale"><span>105</span><span>115</span><span>125</span><span>135</span></div>
         <figcaption>Public cases passed out of 1,115</figcaption>
       </figure>
-      <div class="copy">
-        <p>One team made 13 imports and passed 112 cases. Another made just six, spread across all four agents, and passed 125. It’s tempting to write a rule requiring everyone to import once.</p>
-        <p>But imagine one agent publishes a great parser early. Of course everyone wants a copy. A good build could cause wider sharing. We’d like to hold the number of imports fixed, vary how many agents do the importing and compare full scores at equal cost.</p>
-        <h3>When a bad candidate takes over</h3>
-        <p>On KernelBench’s SwinMLP task, the objective was to speed up a neural network while preserving its outputs. A separate final check ran on additional inputs after the teams made their selections. Of 25 selected programs that passed public checks, 18 passed the final evaluation.</p>
-        <p>In generation four the evolving team delivered a valid 3.10× speedup on the final evaluation. In generation five the chosen program reached 4.14× on the public check and failed the final one. Two of the four nominees were exact copies of the earlier, successful program. A better selector could still have saved the run.</p>
-        <p>By generation seven, all four nominations matched one of two programs that failed final evaluation. Now even a perfect selector would have scored zero. A failure of selection had become a failure of the candidate pool.</p>
-      </div>
-      <section class="copy" id="next">
-        <div class="section-label">06 &nbsp; / &nbsp; Next steps</div>
-        <h2>Give the next team a better experiment</h2>
-        <p>The hardest part of reflection is deciding what to learn from a messy trace. In a separate pilot, we asked three models to identify one consequential pattern in public run summaries. Across the original attempts and a low-effort retry, seven complete responses saw a pair whose quick and full rankings disagreed. None explicitly identified the reversal. We hadn’t told them to look for one.</p>
-        <p>Our next design computes event order, file matches and ranking disagreements directly. The reflector gets those facts and a harder question. What change should we make, and what observation would convince us to undo it?</p>
-        <p>Our V10 design tests two ideas.</p>
-        <ol class="principles">
-          <li><strong>Let verification accumulate.</strong> Workers can publish, revise and retire input examples. A local runner executes the reference twice, skips failures and unstable outputs, and compares exit status, stdout and stderr against the candidate. The suite starts empty and has no weight in the official grade. Both sides can write ordinary tests. We compare access to the shared suite against a control, including teams that never use it.</li>
-          <li><strong>Test the editor’s proposal on a common parent.</strong> Gemini 4 Neon reviews public evidence and proposes a policy change. Two fresh Flash teams inherit the same code and history. One gets the revision, the other gets the current policy. We compare their independently regraded submissions under equal execution allowances and record reflection costs separately.</li>
-        </ol>
-        <p>The payoff we’re looking for is a practice that survives the people who invented it. Imagine a future team that knows when to keep two competing implementations alive, has a test that distinguishes them and can combine their best parts before the clock runs out.</p>
-        <p class="end">Then give that team a new problem, take away the old solutions and see what it remembers how to do.</p>
+            <p>One team made 13 imports and passed 112 cases. Another made six, spread across all four agents, and passed 125. The direction of causality is open. An early breakthrough might make everyone want a copy. We’d like to hold total imports fixed and vary how many workers make them.</p>
+          </details>
+        </div>
+      </section>
+      <section class="chapter" id="next">
+        <div class="copy">
+          <div class="section-label">06 &nbsp; / &nbsp; What survives</div>
+          <h2>Can we replay a sentence?</h2>
+          <p>To test the effect of an instruction, we needed to catch one just before it reached the team. A shorter task gave us that opportunity.</p>
+          <p>We gave 32 agents six decisions each to audit a synthetic Python guide. Some parameter names were wrong. Workers had to find discrepancies by comparing documentation with reference pages across roughly 256 modules. We gave them no division of labor. One worker, A6, posted this.</p>
+          <blockquote>a6 auditing modules 48-55 (both sides). Suggested disjoint split: worker k takes modules 8k..8k+7, and a31 also takes 256.</blockquote>
+          <p>That’s a distributed scheduling algorithm in one sentence. Every agent can compute its assignment locally. A6 even handled the extra module.</p>
+          <p>We replayed three histories in which a qualifying proposal had appeared. In one version workers received the full proposal. In another they learned about the author’s own work without the allocation. In a third we paraphrased the proposal. We ran each continuation twice per history.</p>
+        </div>
+        <figure class="inset result">
+        <figcaption>Documentation audit <span>32 workers per team</span></figcaption>
+        <table>
+          <thead><tr><th>Message</th><th>Modules inspected</th><th>F1 / 100</th></tr></thead>
+          <tbody>
+            <tr><th>Author’s activity</th><td>159.8</td><td>75.89</td></tr>
+            <tr><th>Original rule</th><td>199.3</td><td><strong>85.54</strong></td></tr>
+            <tr><th>Paraphrase</th><td>196.5</td><td>83.94</td></tr>
+          </tbody>
+        </table>
+        <p>Inspection required one worker to open both the guide and the reference by decision five. F1 scores the union of distinct corrections against planted errors. Each history gets equal weight.</p>
+      </figure>
+        <div class="copy">
+        <p>The workers were already good at reporting errors in modules they inspected. Their success rate on those errors went from 94.9% to 95.9%. What changed was where they looked.</p>
+        <p>In the quoted example, worker two’s assignment began at module 16. One entry listed <code>Calendar.<wbr>monthdatescalendar(<wbr>year, resolver)</code>. The correct second parameter was <code>month</code>. With the allocation rule, worker two reported the correction in both replays. With only the author’s activity visible, neither continuation opened module 16.</p>
+          <p>Only three of ten guides in this screening group produced a qualifying allocation. The replay tells us how much a rule helped once someone had proposed it. We couldn’t count on the next team discovering it again.</p>
+          <p><strong>That’s the reason to care about inheritance.</strong></p>
+          <h3>What should we leave the next team?</h3>
+          <p>We could save every convention the workers enthusiastically adopt. That turns out to be risky.</p>
+        <p>On an MLS-Bench clustering task, an editor proposed using a checksum of each worker’s machine name to assign search directions. All sixteen workers across four deployments tried it. All seven assigned to improve prior work retrieved the same old program on their second decision. None of the seven assigned to start from scratch retrieved archived code before decision six.</p>
+        <p>The division of labor was striking. All four proposals lost to the corresponding teams working with a blank strategy. Even the best of each losing team’s four nominees fell short of the other team’s selected program.</p>
+          <p>The rule remained visible in the history of rejected proposals. Future editors could read it again. An archive can give a bad idea a long life, especially if we record what people did more carefully than we record whether it worked.</p>
+          <p>So what would we leave the next team working on Pandoc?</p>
+        <p>Think back to A1’s trailing-space bug. A note can explain the bug. A patch can fix it in the current Markdown reader. A tiny input that reproduces it can test the next five readers, including one written from scratch by an agent that never saw the original implementation.</p>
+          <p>In our V10 design, agents can publish, revise and retire examples. A local runner executes the reference twice, skips failed or unstable results and checks the candidate’s exit code, standard output and error stream. The suite starts empty and contributes nothing directly to the official grade. Both sides can write their own tests. We want to know whether access to the shared suite helps a fresh team deliver a better program.</p>
+          <p>Eventually we’d like to return to our lab on day fifty. Replace all the workers. Give their successors a new problem and take away the old solutions. Keep the methods they learned for exploring, verifying and combining work.</p>
+          <p>Give another team the same model, the same tools and the same budget.</p>
+          <p class="end">What can the first team do on Monday morning that the second team still has to figure out?</p>
+        </div>
       </section>
       <aside class="notes copy" id="data">
         <h3>Data and scope</h3>
-        <p>These are early experiments across different versions of AlphaAgent. We report each protocol separately. The ProgramBench scores use public development cases. The full selection and independent regrade use the same public partition. The hidden partition stayed closed. The KernelBench and MLS-Bench studies used their own final evaluations.</p>
-        <p>The replay condenses the third online Pandoc V9 session. The ranking analysis uses a fixed sample of 11 sessions from three histories. Of 42 worker finalists, 40 had comparable results on both panels. Previous incumbents are excluded. The nine Ctags teams shared an initial code archive and worker model. Policies, seeds and schedules could differ.</p>
+        <p>These are early experiments across different versions of AlphaAgent. We report each protocol separately. The ProgramBench scores use public development cases. The full selection and independent regrade use the same public partition. The hidden partition stayed closed. The documentation audit was a synthetic task scored by exact corrections. The MLS-Bench clustering study used its own final evaluation.</p>
+        <p>The replay condenses the third online Pandoc V9 session. The ranking analysis uses a fixed sample of 11 sessions from three histories. Of 42 worker finalists, 40 had comparable results on both panels. Previous incumbents are excluded. The Ctags data below cover nine teams with a common initial code archive and worker model. Policies, seeds and schedules could differ.</p>
         <p>The downloads below contain scores and aggregate counts. In the Pandoc files, <code>frozen</code> denotes fixed policy and <code>agensh</code> denotes our local adaptation. Blank scores indicate missing or invalid measurements. In the file replay, 1 keeps a group and 0 restores it.</p>
         <div class="downloads"><a download href="hexyl.csv">Hexyl pairs ↓ CSV</a><a download href="pandoc-runs.csv">Pandoc runs ↓ CSV</a><a download href="pandoc.csv">Pandoc finalists ↓ CSV</a><a download href="pandoc-replay.csv">File replays ↓ CSV</a><a download href="ctags.csv">Ctags teams ↓ CSV</a></div>
       </aside>
