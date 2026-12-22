@@ -63,3 +63,16 @@ $('#reset').onclick = () => {
   $('#reset').hidden = true;
   choices[0].focus();
 };
+
+// Frozen Pandoc session 4. Each bit keeps the corresponding peer file group.
+const replayScores = {"000": 425, "001": 426, "010": 444, "011": 443, "100": 445, "101": 445, "110": 464, "111": 464};
+const replayToggles = [...document.querySelectorAll('.ablation input')];
+function renderReplay() {
+  const key = replayToggles.map(input => Number(input.checked)).join('');
+  const passes = replayScores[key];
+  $('.ablation strong').textContent = passes;
+  $('.ablation output span').textContent = key === '000'
+    ? 'All three off' : '+' + (passes - replayScores['000']) + ' vs all three off';
+}
+replayToggles.forEach(input => input.addEventListener('change',renderReplay));
+renderReplay();

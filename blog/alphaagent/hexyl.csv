@@ -1,0 +1,7 @@
+seed,policy,public_score,execution_tokens,saved_checks,checks_without_cache_marker,peer_imports
+99702,revised,0.764192,11889426,8,4,2
+99702,parent,0.543668,11897418,4,1,1
+1099702,parent,0.777293,11865280,6,2,3
+1099702,revised,0.810044,11867490,7,3,7
+2099702,parent,0.541485,11848335,3,0,0
+2099702,revised,0.676856,11870329,5,1,0
