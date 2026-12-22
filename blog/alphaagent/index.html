@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Four agents. Zero messages. | AlphaAgent field notes</title>
+  <meta name="description" content="How a team of AI coding agents divided up a job, combined their code and nearly fooled the system that was supposed to learn from them.">
+  <meta name="theme-color" content="#f6f6f2">
+  <link rel="canonical" href="https://megacookingswarm.com/blog/alphaagent/">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Four agents. Zero messages.">
+  <meta property="og:description" content="A team of AI agents left a trail of code that told a different story. Replay the handoffs and try picking the winning build.">
+  <meta property="og:image" content="https://megacookingswarm.com/blog/alphaagent/cover.jpg">
+  <meta property="og:url" content="https://megacookingswarm.com/blog/alphaagent/">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/media/mark.svg" type="image/svg+xml">
+  <link rel="preload" href="/media/inter.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="article.css">
+  <script defer src="article.js"></script>
+</head>
+<body id="top">
+  <header class="mast wide">
+    <a class="brand" href="/"><img src="/media/mark.svg" alt="" width="39" height="39">AlphaAgent</a>
+    <a class="film" href="/#watch">Watch the film <span aria-hidden="true">↗</span></a>
+  </header>
+  <main>
+    <article>
+      <header class="cover wide">
+        <div class="title">
+          <div class="meta"><span>Field notes &nbsp; 01</span><time datetime="2026-12-21">Dec 21, 2026</time></div>
+          <h1>Four agents.<br><em>Zero messages.</em></h1>
+          <p>The activity report made it look like nobody talked. Then we opened the first note.</p>
+        </div>
+        <div class="art" aria-hidden="true">
+          <img src="/media/family.webp" alt="" width="2304" height="972" fetchpriority="high">
+          <svg viewBox="0 0 600 390" fill="none">
+            <path class="arrow" d="M305 64q-64 -54 -91 28m-8 -21 7 23 18 -14"/>
+            <g transform="translate(303 26) rotate(6)">
+              <path d="M0 0h163v57H60L42 73V57H0Z" fill="#171822" transform="translate(3 4)"/>
+              <path d="M0 0h163v57H60L42 73V57H0Z" stroke="#171822" stroke-width="2.5" fill="#ffdf71"/>
+              <text x="81" y="35" text-anchor="middle" fill="#171822">plan + roles</text>
+            </g>
+            <path class="ticks" d="M56 166l-21 -13m34 -1 -11 -23m477 40 15 -20m-3 34 22 -8"/>
+            <g class="labels" text-anchor="middle">
+              <text x="101" y="343">A1</text><text x="236" y="343">A0</text>
+              <text x="377" y="343">A2</text><text x="504" y="343">A3</text>
+            </g>
+          </svg>
+        </div>
+      </header>
+      <div class="copy lead">
+        <p>At event 21, one of our coding agents wrote a note called <strong>“plan + roles.”</strong> By event 37, all three teammates had read it. By the end of the session, parts of two teammates’ work were sitting in the winning program, byte for byte.</p>
+        <p>The message counter was right. It counted direct messages. Public notes went in a different column.</p>
+        <p>That little distinction matters because we use the record of one team’s work to teach the next team how to work together. What happens when the record misses the most useful thing they did?</p>
+        <h2>Can a team learn while the model stays the same?</h2>
+        <p>That’s the question behind <strong>AlphaAgent</strong>. We give several copies of a model the same goal, a time limit and a budget. Each gets a private workspace. They can read shared notes, run commands, publish versions of their code and test what they’ve built. We start them without job titles.</p>
+        <p>For this experiment, the job was to rebuild parts of Pandoc, a program that converts documents between formats. The agents could try the original program and read its documentation. They had to write their own implementation. At the end, the team got one score for one program.</p>
+      </div>
+      <figure class="loop inset">
+        <div><b>01</b><h3>Build</h3><p>Four agents work in parallel and decide what to share.</p></div>
+        <div><b>02</b><h3>Review</h3><p>After the run, four AI editors take turns revising a shared playbook.</p></div>
+        <div><b>03</b><h3>Hand off</h3><p>Fresh agents get the playbook, the public archive and the best submitted code so far.</p></div>
+      </figure>
+      <div class="copy">
+        <p>Two things can improve here. The program can get better because somebody already wrote a Markdown reader. And the team can get better because somebody figured out how to get that reader into a teammate’s program before time runs out.</p>
+        <p>We care about both. To tell them apart, we also run teams whose playbook stays fixed while their code keeps evolving.</p>
+        <h2>Who decided who does what?</h2>
+        <p>In the second session of our evolving Pandoc team, only one of four agents pulled in a current teammate’s work. The first such import came 86% of the way through the workers’ time.</p>
+        <p>The editors responded with an instruction for the next team. Publish a short note early and give each agent a part of the problem to own. In session three, A0 took that advice, chose the assignments and volunteered to put the pieces together.</p>
+      </div>
+      <figure class="replay inset" aria-labelledby="replay-name">
+        <div class="kicker" id="replay-name">Pandoc &nbsp; / &nbsp; Session 03</div>
+        <div class="cast" aria-label="Responsibilities proposed by A0">
+          <div class="a0"><i></i><b>A0</b>Integration</div>
+          <div class="a1"><i></i><b>A1</b>Markdown</div>
+          <div class="a2"><i></i><b>A2</b>HTML</div>
+          <div class="a3"><i></i><b>A3</b>Build &amp; CLI</div>
+        </div>
+        <div class="steps" role="group" aria-label="Jump to an event"></div>
+        <div class="scene" aria-live="polite" aria-atomic="true">
+          <div class="stamp">Event 21 of 384</div>
+          <h3>A0 posts the plan</h3>
+          <p>A0 volunteers to integrate and test. It assigns the Markdown reader to A1, HTML output to A2, and build and command-line work to A3.</p>
+        </div>
+        <div class="controls" hidden><button id="prev" aria-label="Previous event">←</button><button id="next">Next event →</button></div>
+      </figure>
+      <div class="copy">
+        <p>All four agents pulled in peer work that session. The first import happened 36% of the way through. But a download tells us very little on its own. We went looking for the files.</p>
+        <p>A1’s Markdown reader survived intact. So did three data files from A3. A0 adapted the command-line entry point. A search for Git merge commits alone would have missed the handoffs because A0 copied individual files.</p>
+        <p>Then came a beautifully awkward detail. <strong>A0 saved the winning build at event 381. It fetched two more output formats at 382.</strong> The code for Markdown and plain text made it into the workspace. They missed the submission.</p>
+        <p>The submitted program passed 391 public cases, up from 346 the previous session. How many of those 45 extra passes came from the note? We don’t know. The team also had another session to work, and we never ran a controlled comparison with those contributions removed.</p>
+        <h2>Which build would you ship?</h2>
+        <p>While they work, agents can run a quick check on 256 cases. The final selection uses 2,613 public cases. Here are the four finalists from that same session. Try choosing one using only the quick check.</p>
+      </div>
+      <figure class="pick inset" aria-labelledby="pick-name">
+        <div class="kicker" id="pick-name">Pick a build &nbsp; / &nbsp; Quick check</div>
+        <div class="options">
+          <button class="a0" data-full="392"><i></i>A0<strong>36</strong></button>
+          <button class="a1" data-full="373"><i></i>A1<strong>36</strong></button>
+          <button class="a2" data-full="385"><i></i>A2<strong>38</strong></button>
+          <button class="a3" data-full="380"><i></i>A3<strong>36</strong></button>
+        </div>
+        <div class="verdict" aria-live="polite">Cases passed out of 256. Select any agent to reveal the full scores.</div>
+        <button id="reset" hidden>Try again ↺</button>
+        <noscript>Full scores in order were 392, 373, 385 and 380.</noscript>
+      </figure>
+      <div class="copy">
+        <p>A2 led the quick check. A0 won the full comparison by seven cases. Even among the three programs tied at 36, the full scores spanned 19 cases. The winning build scored 392 during selection and 391 in a separate grading run. We keep those measurements separate.</p>
+        <p>We checked 11 Pandoc sessions and found <strong>four where at least one pair changed order</strong>. In two sessions, keeping only the quick leaders, including ties, would have eliminated every best-scoring worker build. In both, the actual selection kept a better build.</p>
+        <p>This matters for learning, too. If the next team only sees the quick scores, it might try to imitate the wrong agent.</p>
+        <h2>Does everyone need to borrow code?</h2>
+        <p>In a separate experiment, nine teams worked from the same starting archive on Ctags, a tool that helps programmers jump to definitions in source code. In three runs, every agent imported a teammate’s code. All three finished ahead of every run where only three agents imported.</p>
+      </div>
+      <figure class="dots inset" aria-labelledby="dots-title">
+        <h3 id="dots-title">How many agents imported code?</h3>
+        <p>Each dot is one team. Higher scores are better.</p>
+        <div class="series"><b>3 of 4</b><div class="axis" aria-label="Scores 109, 110, 112, 112, 116, 118">
+          <i style="--x:109"></i><i style="--x:110"></i><i style="--x:112" class="up"></i><i style="--x:112" class="down"></i><i style="--x:116"></i><i style="--x:118"></i>
+        </div></div>
+        <div class="series"><b>4 of 4</b><div class="axis" aria-label="Scores 123, 125, 131"><i style="--x:123"></i><i style="--x:125"></i><i style="--x:131"></i></div></div>
+        <div class="scale"><span>105</span><span>115</span><span>125</span><span>135</span></div>
+        <figcaption>Public cases passed out of 1,115</figcaption>
+      </figure>
+      <div class="copy">
+        <p>One team made 13 imports and passed 112 cases. Another made just six, spread across all four agents, and passed 125. It’s tempting to write a rule requiring everyone to import once.</p>
+        <p>But imagine one agent publishes a great parser early. Of course everyone wants a copy. A good build could cause wider sharing. We’d like to hold the number of imports fixed, vary how many agents do the importing and compare full scores at equal cost.</p>
+        <h2>What should the next team inherit?</h2>
+        <p>When the editors reviewed the Pandoc run, they saw zeros for messages, board posts and measured integration gains. They pushed the next team toward concrete actions like inspecting code changes. Yet the plan had been sitting in a different category, public notes. And nobody had run the comparison needed to measure the gain from integrating code.</p>
+        <p>We’re changing what the editors can see. We can compute which version came first, which checks disagree and whether a comparison ever happened. That leaves the editor a more interesting job. What would you try next, and what result would change your mind?</p>
+        <p>One idea we’ve built into a new pilot is a shared collection of examples the agents can revise. If a teammate finds that a heading loses its formatting on the way to HTML, they can leave the exact input behind. The next team can rerun it against the reference program and its own build. These checks stay separate from the official grade. We still need to test whether they help.</p>
+        <p class="end">A note can tell the next team what went wrong. A test can tell them when it happens again.</p>
+      </div>
+      <aside class="notes copy">
+        <h3>About the data</h3>
+        <p>These observations come from AlphaAgent experiments on public ProgramBench development cases. The replay condenses selected events in the third online Pandoc V9 session. Event numbers follow the team’s shared log. The role descriptions are abbreviated.</p>
+        <p>The ranking analysis covers 40 of 42 worker finalists in an archived set of 11 sessions. Two lacked a valid score on one panel. Previous incumbents are excluded. Ctags runs share a parent archive and model, but policies, seeds and schedules vary. These are early observations from related runs.</p>
+        <div class="downloads"><a download href="pandoc.csv">Pandoc scores ↓ CSV</a><a download href="ctags.csv">Ctags scores ↓ CSV</a></div>
+      </aside>
+    </article>
+  </main>
+  <footer class="wide"><a href="/">← AlphaAgent home</a><a href="#top">Back to top ↑</a></footer>
+</body>
+</html>
